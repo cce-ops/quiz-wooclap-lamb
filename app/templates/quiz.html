@@ -1,17 +1,82 @@
 {% extends "base.html" %}
 {% block title %}Quiz Wooclap — Generador de Cuestionarios{% endblock %}
 {% block header_title %}🧠 Quiz Wooclap — Generador de Cuestionarios{% endblock %}
-{% block header_sub %}Sube documentos · Genera preguntas con IA · Exporta a Wooclap{% endblock %}
+{% block header_sub %}Sube documentos · Genera preguntas con IA · Edita y exporta a Wooclap{% endblock %}
 {% block extra_head %}
 <style>
-  .dropzone { border: 2px dashed #9ca3af; border-radius: 10px; padding: 26px; text-align: center; background: #fafafa; cursor: pointer; margin-bottom: 12px; }
-  .banner { padding: 8px 12px; border-radius: 8px; margin: 8px 0; font-size: 13px; font-weight: 700; }
-  .banner.ok { background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
-  .banner.error { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
-  .quiz-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 14px; }
-  .pregunta { margin-bottom: 16px; padding: 12px; background: #f9fafb; border-radius: 8px; }
-  .opciones { margin-left: 20px; margin-top: 8px; }
-  .opcion { margin: 4px 0; }
+  .dropzone {
+    border: 2px dashed #9ca3af;
+    border-radius: 10px;
+    padding: 26px;
+    text-align: center;
+    background: #fafafa;
+    cursor: pointer;
+    margin-bottom: 12px;
+  }
+  .dropzone:hover {
+    border-color: var(--primary);
+    background: #f0f7ff;
+  }
+  .banner {
+    padding: 8px 12px;
+    border-radius: 8px;
+    margin: 8px 0;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .banner.ok {
+    background: #f0fdf4;
+    color: #166534;
+    border: 1px solid #bbf7d0;
+  }
+  .banner.error {
+    background: #fef2f2;
+    color: #991b1b;
+    border: 1px solid #fecaca;
+  }
+  .quiz-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+  .pregunta {
+    margin-bottom: 16px;
+    padding: 12px;
+    background: #f9fafb;
+    border-radius: 8px;
+  }
+  .opciones {
+    margin-left: 20px;
+    margin-top: 8px;
+  }
+  .opcion {
+    margin: 4px 0;
+  }
+  .campo {
+    margin: 6px 0;
+  }
+  .texto-extraido {
+    background: #f9fafb;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    max-height: 300px;
+    overflow: auto;
+    white-space: pre-wrap;
+  }
+  .btn-group {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .result-area {
+    margin-top: 12px;
+  }
 </style>
 {% endblock %}
 {% block content %}
@@ -23,20 +88,37 @@
       <h2 style="font-size:17px;margin:0">📄 Generador de Cuestionarios Wooclap</h2>
       <p class="small" style="margin:0">Sube un documento (PDF, Word, texto) y la IA generará preguntas tipo test para exportar a Wooclap.</p>
     </div>
-    <button class="btn pri" id="btn-generar">Generar preguntas con IA</button>
-    <button class="btn sec" id="btn-exportar">Exportar a Wooclap (.xlsx)</button>
+    <div class="btn-group">
+      <button class="btn pri" id="btn-generar">🤖 Generar preguntas con IA</button>
+      <button class="btn sec" id="btn-exportar">📥 Exportar a Wooclap (.xlsx)</button>
+    </div>
   </div>
-  <p class="small" id="analiza-que">Modo: Generar preguntas de opción múltiple a partir del contenido subido.</p>
+  <p class="small" id="analiza-que" style="margin-top:8px">Modo: Generar preguntas de opción múltiple a partir del contenido subido.</p>
 </div>
 
 <div class="dropzone" id="dropzone">
   <input type="file" id="file-input" accept=".pdf,.docx,.doc,.txt,.md" />
   <div style="font-size:15px;font-weight:700">📂 Arrastra documentos o haz clic para seleccionar</div>
+  <div class="small">Formatos: .pdf, .docx, .doc, .txt, .md</div>
 </div>
 
 <div id="lista-archivos" style="max-height:360px;overflow:auto;margin-top:8px"></div>
 
-<div id="resultado-quiz"></div>
+<div class="card">
+  <div style="font-size:13px;font-weight:700;margin-bottom:8px">📝 Texto extraído (editable)</div>
+  <textarea id="texto-extraido" class="texto-extraido" placeholder="El texto extraído aparecerá aquí..."></textarea>
+  <div class="campo" style="margin-top:6px">
+    <label>Número de preguntas</label>
+    <input type="number" id="num-preguntas" value="5" min="1" max="50" style="width:80px" />
+  </div>
+  <div class="campo">
+    <label>Instrucciones del docente (opcional)</label>
+    <textarea id="instrucciones" rows="3" placeholder="Ej: Enfoca las preguntas en los capítulos 1-3, usa terminología técnica..."></textarea>
+  </div>
+  <button class="btn pri" id="btn-generar-texto">🤖 Generar preguntas con IA</button>
+</div>
+
+<div id="resultado-quiz" class="result-area"></div>
 
 <script>window.sessionToken = {{ session_token|tojson }};</script>
 {% endblock %}

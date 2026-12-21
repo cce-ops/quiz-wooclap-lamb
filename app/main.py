@@ -1,4 +1,9 @@
-"""Quiz Wooclap — Generador de cuestionarios con IA (LAMB, LTI 1.1)."""
+"""Quiz Wooclap — Generador de cuestionarios con IA (LAMB, LTI 1.1).
+
+Genera cuestionarios tipo test a partir de documentos usando IA.
+Herramienta SOLO para profesorado (configurada desde /admin).
+No hay BYOK: la IA se llama con credenciales del servidor configuradas en /admin.
+"""
 
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
@@ -6,9 +11,9 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from . import db, settings_store
-from .routers import admin, tools
+from .routers import admin, api, lti_launch, tools
 
-app = FastAPI(title="Quiz Wooclap (LAMB)", docs_url=None, redoc_url=None)
+app = FastAPI(title="Quiz Wooclap — Generador de Cuestionarios (LAMB)", docs_url=None, redoc_url=None)
 
 
 @app.on_event("startup")
@@ -23,6 +28,8 @@ def healthz() -> JSONResponse:
 
 
 app.include_router(admin.router)
+app.include_router(api.router)
+app.include_router(lti_launch.router)
 app.include_router(tools.router)
 
 app.mount("/static", StaticFiles(directory="app/static"), name="static")

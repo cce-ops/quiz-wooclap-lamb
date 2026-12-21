@@ -8,6 +8,8 @@ RUNTIME_KEYS = (
     "lamb_api_base", "lamb_api_key", "lti_consumer_key", "lti_secret",
     "ia_base_url", "ia_api_key", "ia_model",
 )
+CORE_KEYS = ("lamb_api_base", "lamb_api_key", "lti_consumer_key", "lti_secret")
+IA_KEYS = ("ia_base_url", "ia_api_key", "ia_model")
 SECRET_KEYS = ("lamb_api_key", "lti_secret", "ia_api_key")
 
 _ENV_SEED = {
@@ -38,6 +40,10 @@ def set_value(key: str, value: str) -> None:
 
 def is_configured() -> bool:
     return all(get(k) for k in RUNTIME_KEYS)
+
+
+def is_ia_configured() -> bool:
+    return all(get(k) for k in IA_KEYS)
 
 
 def public_view() -> dict:
