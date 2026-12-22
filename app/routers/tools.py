@@ -13,7 +13,7 @@ No hay BYOK: la IA se llama con credenciales configuradas en /admin.
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Request, UploadFile, File
+from fastapi import APIRouter, Request, UploadFile, File, HTTPException
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.templating import Jinja2Templates
 
@@ -67,10 +67,10 @@ def demo_page(request: Request):
 def tools_page(request: Request):
     try:
         session = sessions.resolve_session(request)
-    except ValueError:
+    except HTTPException:
         from fastapi.responses import HTMLResponse
         return HTMLResponse(
-            "<h1>Sesión no válida</h1><p>Esta herramienta debe abrirse desde Atenea. "
+            "<h1>Sesión no válida</h1><p>Esta herramienta debe abrirse desde el portal del bloque. "
             "Para probarla sin LMS usa <a href='/demo/quiz'>/demo/quiz</a>.</p>",
             status_code=401,
         )
@@ -114,9 +114,6 @@ async def lti_subir(request: Request, file: UploadFile = File(...)):
 
 
 async def _subir_archivo(key: str, request: Request, file: UploadFile):
-    err = _require_ia()
-    if err is not None:
-        return err
     data = await file.read()
     try:
         texto = extract_mod.extraer_texto(file.filename or "documento", data)
@@ -130,6 +127,7 @@ async def _subir_archivo(key: str, request: Request, file: UploadFile):
         "ok": True,
         "nombre_archivo": st["nombre_archivo"],
         "chars": len(texto),
+        "texto": texto,
         "texto_previo": texto[:500] + ("..." if len(texto) > 500 else ""),
     })
 
@@ -233,6 +231,12 @@ async def lti_exportar(request: Request):
 async def _exportar(key: str, request: Request):
     st = _state(key)
     cuestionario = st.get("cuestionario")
+    try:
+        body = await request.json()
+        if isinstance(body, dict) and isinstance(body.get("cuestionario"), dict):
+            cuestionario = body["cuestionario"]
+    except Exception:
+        pass
     if not cuestionario:
         return JSONResponse({"error": "No hay cuestionario generado. Genera primero con IA."}, status_code=400)
     try:

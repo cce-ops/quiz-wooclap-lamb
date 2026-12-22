@@ -39,8 +39,69 @@ def init_db():
                 PRIMARY KEY (tool_id, tab_id, consumer_guid, resource_link_id)
             )
         """)
+        conn.execute("""CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            lti_user_id TEXT NOT NULL,
+            consumer_guid TEXT NOT NULL DEFAULT '',
+            username TEXT,
+            full_name TEXT,
+            email TEXT,
+            created_at TEXT NOT NULL,
+            UNIQUE (lti_user_id, consumer_guid)
+        )""")
+        conn.execute("""CREATE TABLE IF NOT EXISTS sessions (
+            token TEXT PRIMARY KEY,
+            user_id INTEGER NOT NULL,
+            resource_link_id TEXT NOT NULL,
+            consumer_guid TEXT NOT NULL DEFAULT '',
+            is_instructor INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL,
+            expires_at TEXT NOT NULL
+        )""")
+        conn.execute("""CREATE TABLE IF NOT EXISTS lti_nonces (
+            nonce TEXT PRIMARY KEY,
+            seen_at INTEGER NOT NULL
+        )""")
         conn.commit()
     init_tool_visibility_defaults("", "")
+
+
+def upsert_user(lti_user_id, consumer_guid, username, full_name, email):
+    now = datetime.utcnow().isoformat(timespec="seconds")
+    with get_conn() as conn:
+        conn.execute(
+            """INSERT INTO users (lti_user_id, consumer_guid, username, full_name, email, created_at)
+               VALUES (?, ?, ?, ?, ?, ?)
+               ON CONFLICT (lti_user_id, consumer_guid) DO UPDATE SET
+                 username = excluded.username,
+                 full_name = excluded.full_name,
+                 email = excluded.email""",
+            (lti_user_id, consumer_guid, username, full_name, email, now),
+        )
+        conn.commit()
+        row = conn.execute(
+            "SELECT id FROM users WHERE lti_user_id = ? AND consumer_guid = ?",
+            (lti_user_id, consumer_guid),
+        ).fetchone()
+        return row["id"]
+
+
+def get_user(user_id):
+    with get_conn() as conn:
+        return conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+
+
+def check_and_store_nonce(nonce, ttl_seconds=900):
+    import time
+    now = int(time.time())
+    with get_conn() as conn:
+        conn.execute("DELETE FROM lti_nonces WHERE seen_at < ?", (now - ttl_seconds,))
+        try:
+            conn.execute("INSERT INTO lti_nonces (nonce, seen_at) VALUES (?, ?)", (nonce, now))
+            conn.commit()
+            return True
+        except Exception:
+            return False
 
 
 # ---------------------------------------------------------------------------

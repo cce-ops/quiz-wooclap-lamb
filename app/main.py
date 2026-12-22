@@ -11,6 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from . import db, settings_store
+from . import sso
 from .routers import admin, api, lti_launch, tools
 
 app = FastAPI(title="Quiz Wooclap — Generador de Cuestionarios (LAMB)", docs_url=None, redoc_url=None)
@@ -30,6 +31,7 @@ def healthz() -> JSONResponse:
 app.include_router(admin.router)
 app.include_router(api.router)
 app.include_router(lti_launch.router)
+app.include_router(sso.router)
 app.include_router(tools.router)
 
 app.mount("/static", StaticFiles(directory="app/static"), name="static")

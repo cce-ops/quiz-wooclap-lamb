@@ -7,7 +7,14 @@
     archivos: [],
     textoExtraido: "",
     cuestionario: null,
+    nombreArchivo: "",
   };
+
+  var TOKEN = window.sessionToken || "demo";
+  var BASE = TOKEN === "demo" ? "/demo" : "/tools";
+  function apiUrl(path) {
+    return BASE + path + (TOKEN === "demo" ? "" : "?session=" + encodeURIComponent(TOKEN));
+  }
 
   function esc(s) {
     return String(s == null ? "" : s)
@@ -40,7 +47,7 @@
         var arrayBuffer = reader.result;
         var bytes = new Uint8Array(arrayBuffer);
         try {
-          var resp = await fetch("/api/subir", {
+          var resp = await fetch(apiUrl("/subir"), {
             method: "POST",
             body: (function () {
               var fd = new FormData();
@@ -54,9 +61,10 @@
             return;
           }
           estado.archivos.push({ nombre: f.name, texto: d.texto_previo || "", chars: d.chars || 0 });
+          estado.nombreArchivo = f.name;
           renderListaArchivos();
-          if (d.texto_previo) {
-            estado.textoExtraido += (estado.textoExtraido ? "\n\n" : "") + d.texto_previo;
+          if (d.texto) {
+            estado.textoExtraido += (estado.textoExtraido ? "\n\n" : "") + d.texto;
             $("texto-extraido").value = estado.textoExtraido;
           }
           showMsg("Archivo añadido: " + f.name + " (" + d.chars + " chars)", false);
@@ -137,11 +145,11 @@
     try {
       var numPreguntas = parseInt($("num-preguntas").value, 10) || 5;
       var instrucciones = $("instrucciones") ? $("instrucciones").value : "";
-      var resp = await fetch("/api/generar", {
+      var resp = await fetch(apiUrl("/generar"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          texto: estado.textoExtraido,
+          texto: $("texto-extraido").value || estado.textoExtraido,
           num_preguntas: numPreguntas,
           instrucciones: instrucciones,
         }),
@@ -254,7 +262,7 @@
       showMsg("No hay cuestionario para exportar.", true);
       return;
     }
-    fetch("/api/exportar", {
+    fetch(apiUrl("/exportar"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ cuestionario: estado.cuestionario }),
@@ -267,7 +275,7 @@
         var url = URL.createObjectURL(blob);
         var a = document.createElement("a");
         a.href = url;
-        a.download = (estado.nombre_archivo || "cuestionario").replace(/\.[^/.]+$/, "") + "-cuestionario.xlsx";
+        a.download = (estado.nombreArchivo || "cuestionario").replace(/\.[^/.]+$/, "") + "-cuestionario.xlsx";
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
